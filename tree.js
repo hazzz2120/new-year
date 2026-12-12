@@ -145,7 +145,6 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         ])
     ];
 
-    const branchLines = [];
     branchCurves.forEach((curve, idx) => {
         const pts = curve.getPoints(40);
         const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
@@ -154,9 +153,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
             transparent: true,
             opacity: idx === 0 ? 0.62 : 0.42
         });
-        const line = new THREE.Line(lineGeo, lineMat);
-        branchLines.push(line);
-        rootGroup.add(line);
+        rootGroup.add(new THREE.Line(lineGeo, lineMat));
     });
 
     // =========================================================
@@ -504,6 +501,47 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         return { treePos, galaxyPos };
     }
 
+    const textureLoader = new THREE.TextureLoader();
+
+    function drawRoundedRect(ctx, x, y, width, height, radius) {
+        if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x, y, width, height, radius);
+            return;
+        }
+        const r = Math.min(radius, width / 2, height / 2);
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + width - r, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+        ctx.lineTo(x + width, y + height - r);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        ctx.lineTo(x + r, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+
+    function disposeMaterial(mat) {
+        if (!mat) return;
+        if (mat.map) mat.map.dispose();
+        mat.dispose();
+    }
+
+    function disposeObject3D(root) {
+        root.traverse((child) => {
+            if (child.geometry) {
+                child.geometry.dispose();
+            }
+            if (child.material) {
+                if (Array.isArray(child.material)) {
+                    child.material.forEach(disposeMaterial);
+                } else {
+                    disposeMaterial(child.material);
+                }
+            }
+        });
+    }
+
     function addPhotoItem(photoData) {
         const idx = attachedObjects.length;
         const { treePos, galaxyPos } = computeSlotPositions(idx);
@@ -522,24 +560,27 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         photoPlane.position.set(0, 0.06, 0.01);
         holder.add(photoPlane);
 
-        let disposed = false;
-        new THREE.TextureLoader().load(
-            photoData.imageUrl,
-            (tex) => {
-                if (disposed) {
-                    tex.dispose();
-                    return;
+        const payload = { type: 'photo', ...photoData, holder, _disposed: false };
+
+        if (photoData && photoData.imageUrl) {
+            textureLoader.load(
+                photoData.imageUrl,
+                (tex) => {
+                    if (payload._disposed) {
+                        tex.dispose();
+                        return;
+                    }
+                    tex.encoding = THREE.sRGBEncoding;
+                    photoMat.map = tex;
+                    photoMat.color.setHex(0xffffff);
+                    photoMat.needsUpdate = true;
+                },
+                undefined,
+                () => {
+                    // Keep fallback dark placeholder material if image fails to load
                 }
-                tex.encoding = THREE.sRGBEncoding;
-                photoMat.map = tex;
-                photoMat.color.setHex(0xffffff);
-                photoMat.needsUpdate = true;
-            },
-            undefined,
-            (err) => {
-                console.warn('Không tải được texture ảnh:', err);
-            }
-        );
+            );
+        }
 
         const capCanvas = document.createElement('canvas');
         capCanvas.width = 256;
@@ -551,7 +592,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         ctx.font = 'bold 23px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText((photoData.caption || 'Xuân 2027').slice(0, 20), 128, 32);
+        ctx.fillText(String((photoData && photoData.caption) || 'Xuân 2027').slice(0, 20), 128, 32);
 
         const capMesh = new THREE.Mesh(
             new THREE.PlaneGeometry(0.74, 0.17),
@@ -560,20 +601,13 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         capMesh.position.set(0, -0.37, 0.01);
         holder.add(capMesh);
 
-        const payload = { type: 'photo', ...photoData, holder };
         frameMesh.userData = payload;
         photoPlane.userData = payload;
         capMesh.userData = payload;
         interactiveItems.push(frameMesh, photoPlane, capMesh);
 
         interactiveGroup.add(holder);
-        attachedObjects.push({
-            holder,
-            treePos,
-            galaxyPos,
-            data: payload,
-            markDisposed: () => { disposed = true; }
-        });
+        attachedObjects.push({ holder, treePos, galaxyPos, data: payload });
         return payload;
     }
 
@@ -584,7 +618,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         const holder = new THREE.Group();
         holder.position.copy(treePos);
 
-        const orbColor = new THREE.Color(wishData.color || '#ff3355');
+        const orbColor = new THREE.Color((wishData && wishData.color) || '#ff3355');
         const sphere = new THREE.Mesh(
             new THREE.SphereGeometry(0.22, 24, 24),
             new THREE.MeshBasicMaterial({ color: orbColor })
@@ -604,11 +638,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         const ctx = tagCanvas.getContext('2d');
         ctx.fillStyle = 'rgba(20, 6, 14, 0.88)';
         ctx.beginPath();
-        if (typeof ctx.roundRect === 'function') {
-            ctx.roundRect(14, 10, 228, 44, 22);
-        } else {
-            ctx.rect(14, 10, 228, 44);
-        }
+        drawRoundedRect(ctx, 14, 10, 228, 44, 22);
         ctx.fill();
         ctx.strokeStyle = '#ffd466';
         ctx.lineWidth = 3;
@@ -618,7 +648,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         ctx.font = 'bold 22px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('🧧 ' + (wishData.sender || 'Ẩn danh').slice(0, 14), 128, 33);
+        ctx.fillText('🧧 ' + String((wishData && wishData.sender) || 'Ẩn danh').slice(0, 14), 128, 33);
 
         const tagSprite = new THREE.Sprite(new THREE.SpriteMaterial({
             map: new THREE.CanvasTexture(tagCanvas),
@@ -628,7 +658,7 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         tagSprite.scale.set(0.98, 0.24, 1);
         holder.add(tagSprite);
 
-        const payload = { type: 'wish', ...wishData, holder };
+        const payload = { type: 'wish', ...wishData, holder, _disposed: false };
         sphere.userData = payload;
         tagSprite.userData = payload;
         interactiveItems.push(sphere, tagSprite);
@@ -643,20 +673,10 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         const idx = attachedObjects.findIndex(o => o.data === targetData);
         if (idx === -1) return false;
 
+        targetData._disposed = true;
         const [removed] = attachedObjects.splice(idx, 1);
-        if (removed.markDisposed) removed.markDisposed();
         interactiveGroup.remove(removed.holder);
-
-        removed.holder.traverse((child) => {
-            if (child.geometry) child.geometry.dispose();
-            if (child.material) {
-                const mats = Array.isArray(child.material) ? child.material : [child.material];
-                mats.forEach((m) => {
-                    if (m.map) m.map.dispose();
-                    m.dispose();
-                });
-            }
-        });
+        disposeObject3D(removed.holder);
 
         for (let i = interactiveItems.length - 1; i >= 0; i--) {
             if (interactiveItems[i].userData === targetData) {
@@ -693,14 +713,15 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
     const pointer = new THREE.Vector2();
     let downX = 0, downY = 0;
 
-    rendererDom.addEventListener('pointerdown', (e) => {
+    function onPointerDown(e) {
         downX = e.clientX;
         downY = e.clientY;
-    });
+    }
 
-    rendererDom.addEventListener('pointerup', (e) => {
+    function onPointerUp(e) {
         if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
         const rect = rendererDom.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
 
@@ -711,42 +732,43 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
                 callbacks.onInspect(hits[0].object.userData);
             }
         }
-    });
+    }
+
+    if (rendererDom) {
+        rendererDom.addEventListener('pointerdown', onPointerDown);
+        rendererDom.addEventListener('pointerup', onPointerUp);
+    }
 
     scene.add(rootGroup);
 
     // =========================================================
     // 8. VÒNG LẶP CẬP NHẬT CHUYỂN ĐỘNG 60FPS
     // =========================================================
-    function update(time, dt) {
-        const step = Math.min(((dt || (1 / 60)) * 60), 3);
+    function update(time) {
         particleUniforms.uTime.value = time;
         const isExploded = (currentMode === 'explode' || currentMode === 'focus');
-
-        branchLines.forEach(l => { l.visible = !isExploded; });
 
         if (!isExploded) {
             rootGroup.rotation.y = Math.sin(time * 0.35) * 0.16;
         } else {
-            rootGroup.rotation.y += 0.0025 * step;
+            rootGroup.rotation.y += 0.0025;
         }
 
-        const pLerp = 1 - Math.pow(1 - 0.055, step);
         const posArr = particleGeo.attributes.position.array;
         for (let i = 0; i < totalCount; i++) {
             const target = isExploded ? galaxyTargets[i] : treeTargets[i];
             const ix = i * 3;
-            posArr[ix] += (target.x - posArr[ix]) * pLerp;
-            posArr[ix + 1] += (target.y - posArr[ix + 1]) * pLerp;
-            posArr[ix + 2] += (target.z - posArr[ix + 2]) * pLerp;
+            posArr[ix] += (target.x - posArr[ix]) * 0.055;
+            posArr[ix + 1] += (target.y - posArr[ix + 1]) * 0.055;
+            posArr[ix + 2] += (target.z - posArr[ix + 2]) * 0.055;
         }
         particleGeo.attributes.position.needsUpdate = true;
 
         const fArr = fallingGeo.attributes.position.array;
         for (let i = 0; i < fallingCount; i++) {
             const m = fallingMeta[i];
-            fArr[i * 3 + 1] -= m.vy * step;
-            fArr[i * 3] += Math.sin(time * m.swayFreq + m.phase) * m.swayAmp * step;
+            fArr[i * 3 + 1] -= m.vy;
+            fArr[i * 3] += Math.sin(time * m.swayFreq + m.phase) * m.swayAmp;
             if (fArr[i * 3 + 1] < 0.05) {
                 fArr[i * 3] = (Math.random() - 0.5) * 7.6;
                 fArr[i * 3 + 1] = 3.2 + Math.random() * 2.6;
@@ -756,40 +778,47 @@ function createChristmasTree(scene, camera, rendererDom, callbacks) {
         fallingGeo.attributes.position.needsUpdate = true;
         carpetPoints.visible = !isExploded;
 
-        const oLerp = 1 - Math.pow(1 - 0.06, step);
-        const sLerp = 1 - Math.pow(1 - 0.08, step);
-
         lanterns.forEach(l => {
             const target = isExploded ? l.galaxyPos : l.treePos;
-            l.mesh.position.lerp(target, oLerp);
+            l.mesh.position.lerp(target, 0.06);
             l.mesh.rotation.z = Math.sin(time * 1.6 + l.phase) * 0.07;
         });
 
         attachedObjects.forEach((obj, idx) => {
             const target = isExploded ? obj.galaxyPos : obj.treePos;
-            obj.holder.position.lerp(target, oLerp);
-            obj.holder.position.y += Math.sin(time * 1.8 + idx) * 0.0015 * step;
+            obj.holder.position.lerp(target, 0.06);
+            obj.holder.position.y += Math.sin(time * 1.8 + idx) * 0.0015;
             obj.holder.lookAt(camera.position);
 
             const targetScale = isExploded ? 1.25 : 0.88;
             const cur = obj.holder.scale.x;
-            obj.holder.scale.setScalar(cur + (targetScale - cur) * sLerp);
+            obj.holder.scale.setScalar(cur + (targetScale - cur) * 0.08);
         });
     }
 
-    function onResize() {
-        particleUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+    function dispose() {
+        if (rendererDom) {
+            rendererDom.removeEventListener('pointerdown', onPointerDown);
+            rendererDom.removeEventListener('pointerup', onPointerUp);
+        }
+        attachedObjects.forEach((obj) => {
+            obj.data._disposed = true;
+        });
+        attachedObjects.length = 0;
+        interactiveItems.length = 0;
+        disposeObject3D(rootGroup);
+        scene.remove(rootGroup);
     }
 
     return {
         group: rootGroup,
         update,
-        onResize,
         addPhotoItem,
         addWishItem,
         removeItem,
         setMode,
         getMode: () => currentMode,
-        getItems: () => attachedObjects.map(o => o.data)
+        getItems: () => attachedObjects.map(o => o.data),
+        dispose
     };
 }

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Chúc Mừng Năm Mới 2027 - Hoa Anh Đào 3D</title>
     <style>
         * {
@@ -16,12 +16,13 @@
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             color: #fff5f9;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         canvas {
             display: block;
         }
 
-        /* Lớp hiển thị khung xương 21 khớp tay AI (không chặn thao tác chuột) */
+        /* Lớp hiển thị khung xương 21 khớp tay AI */
         #aiFxCanvas {
             position: fixed;
             inset: 0;
@@ -55,6 +56,10 @@
                 0 0 46px rgba(225, 35, 95, 0.65);
         }
 
+        .controls-wrapper {
+            display: contents;
+        }
+
         /* THANH ĐIỀU KHIỂN AI KHỚP TAY GÓC TRÁI */
         .ai-dock {
             position: fixed;
@@ -83,11 +88,20 @@
             right: 20px;
             display: flex;
             flex-direction: column;
+            align-items: flex-end;
             gap: 8px;
             z-index: 20;
         }
+        .action-dock-items {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .action-dock-items.collapsed {
+            display: none;
+        }
         .dock-btn {
-            background: rgba(28, 10, 22, 0.8);
+            background: rgba(28, 10, 22, 0.82);
             border: 1px solid rgba(255, 195, 95, 0.55);
             box-shadow: 0 0 15px rgba(255, 115, 165, 0.22);
             color: #ffe8c2;
@@ -101,6 +115,10 @@
             gap: 7px;
             backdrop-filter: blur(8px);
             transition: all 0.2s ease;
+            width: 225px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .dock-btn:hover {
             background: rgba(255, 125, 175, 0.28);
@@ -113,8 +131,35 @@
             color: #ffffff;
             box-shadow: 0 0 18px rgba(255, 145, 190, 0.55);
         }
+        .dock-collapse-btn {
+            width: auto;
+            padding: 7px 14px;
+            border-color: #ffd466;
+            color: #ffe8a3;
+            background: rgba(36, 12, 26, 0.9);
+            font-weight: 700;
+        }
 
-        /* CỤM GIAO DIỆN PHÍA DƯỚI */
+        /* NÚT MỞ MENU GỌN TRÊN ĐIỆN THOẠI */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 30;
+            background: rgba(28, 10, 22, 0.9);
+            border: 1.5px solid #ffd466;
+            box-shadow: 0 0 14px rgba(255, 185, 75, 0.45);
+            color: #ffe8a3;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+        }
+
+        /* THANH ĐIỀU KHIỂN CHẾ ĐỘ & GÓC NHÌN PHÍA DƯỚI */
         .bottom-stage {
             position: fixed;
             bottom: 18px;
@@ -123,31 +168,9 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 10px;
             z-index: 15;
             width: max-content;
             max-width: 95vw;
-        }
-        .greeting-pill {
-            padding: 10px 32px;
-            border-radius: 999px;
-            background: rgba(24, 8, 18, 0.82);
-            border: 2px solid #ffd466;
-            box-shadow:
-                0 0 18px rgba(255, 195, 75, 0.78),
-                0 0 28px rgba(255, 105, 175, 0.45),
-                inset 0 0 12px rgba(255, 185, 75, 0.35);
-            font-size: clamp(15px, 2.4vw, 20px);
-            font-weight: 800;
-            letter-spacing: 2px;
-            color: #ffe28a;
-            text-shadow: 0 0 12px rgba(255, 185, 65, 0.92);
-            cursor: pointer;
-            transition: transform 0.2s ease;
-            text-align: center;
-        }
-        .greeting-pill:hover {
-            transform: scale(1.04);
         }
 
         .gesture-bar {
@@ -205,6 +228,8 @@
             padding: 22px;
             color: #fff5f8;
             animation: popIn 0.2s ease-out;
+            max-height: 88vh;
+            overflow-y: auto;
         }
         @keyframes popIn {
             from { transform: scale(0.92); opacity: 0; }
@@ -244,10 +269,6 @@
             font-size: 14px;
             outline: none;
         }
-        .form-group select option {
-            background: #1d0a16;
-            color: #fff5f8;
-        }
         .primary-btn {
             width: 100%;
             padding: 11px;
@@ -275,6 +296,43 @@
         }
         .danger-btn:hover {
             background: rgba(220, 38, 38, 0.42);
+        }
+        .music-control-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(255, 195, 95, 0.08);
+            border: 1px solid rgba(255, 195, 95, 0.3);
+        }
+        .music-toggle-btn {
+            flex: 1.3;
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid #ffd56b;
+            background: linear-gradient(135deg, rgba(190, 24, 93, 0.85), rgba(217, 119, 6, 0.85));
+            color: #fff;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .music-toggle-btn.off {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 185, 120, 0.35);
+            color: #f2c4d6;
+        }
+        .music-skip-btn {
+            flex: 1;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 205, 85, 0.45);
+            background: rgba(255, 205, 85, 0.14);
+            color: #ffe7a3;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
         }
         .inspect-img {
             width: 100%;
@@ -321,11 +379,11 @@
             transform: scale(1.04);
         }
         .wish-list {
-            max-height: 310px;
+            max-height: 240px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 9px;
+            gap: 8px;
         }
         .wish-item-card {
             background: rgba(255, 255, 255, 0.05);
@@ -337,9 +395,14 @@
             justify-content: space-between;
             align-items: center;
             gap: 10px;
+            font-size: 13.5px;
         }
         .wish-item-card:hover {
             background: rgba(255, 185, 125, 0.14);
+        }
+        .wish-item-card.active-song {
+            border-color: #ffd56b;
+            background: rgba(255, 195, 95, 0.18);
         }
         .item-del-btn {
             background: rgba(220, 38, 38, 0.28);
@@ -356,7 +419,7 @@
         }
         .toast {
             position: fixed;
-            top: 84px;
+            top: 86px;
             left: 50%;
             transform: translateX(-50%);
             background: rgba(32, 10, 22, 0.94);
@@ -369,14 +432,82 @@
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.25s;
+            white-space: nowrap;
         }
         .toast.show { opacity: 1; }
 
-        @media (max-width: 720px) {
-            .ai-dock { top: auto; bottom: 118px; left: 10px; max-width: 46vw; }
-            .ai-status-pill { font-size: 11px; padding: 5px 10px; }
-            .action-dock { top: auto; bottom: 118px; right: 10px; }
-            .dock-btn { padding: 7px 10px; font-size: 11.5px; }
+        /* GIAO DIỆN GỌN GÀNG CHO ĐIỆN THOẠI (<= 768px) */
+        @media (max-width: 768px) {
+            .mobile-menu-toggle {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .dock-collapse-btn {
+                display: none;
+            }
+
+            .top-header {
+                top: 48px;
+            }
+            .newyear-title {
+                font-size: 22px;
+                letter-spacing: 2px;
+            }
+
+            .controls-wrapper {
+                display: none;
+                position: fixed;
+                top: 52px;
+                right: 12px;
+                z-index: 29;
+                flex-direction: column;
+                gap: 8px;
+                background: rgba(18, 6, 15, 0.92);
+                border: 1px solid rgba(255, 195, 110, 0.45);
+                border-radius: 18px;
+                padding: 12px;
+                width: 235px;
+                max-height: 68vh;
+                overflow-y: auto;
+                box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
+                backdrop-filter: blur(12px);
+            }
+            .controls-wrapper.open {
+                display: flex;
+            }
+
+            .ai-dock, .action-dock, .action-dock-items {
+                position: static;
+                width: 100%;
+                gap: 7px;
+            }
+            .action-dock-items {
+                display: flex !important;
+            }
+            .dock-btn, .ai-status-pill {
+                width: 100%;
+                justify-content: flex-start;
+                font-size: 12px;
+                padding: 8px 12px;
+            }
+
+            .bottom-stage {
+                bottom: 12px;
+            }
+            .gesture-bar {
+                padding: 5px 10px;
+                font-size: 11px;
+                gap: 4px;
+            }
+            .mode-chip {
+                padding: 3px 7px;
+            }
+            .toast {
+                top: 96px;
+                font-size: 12px;
+                padding: 7px 14px;
+            }
         }
     </style>
 </head>
@@ -388,33 +519,39 @@
         <div class="newyear-title">HAPPY NEW YEAR 2027</div>
     </div>
 
-    <!-- CỤM NÚT AI KHỚP TAY BÊN TRÁI (ĐÃ BỎ BÚT VẼ) -->
-    <div class="ai-dock">
-        <button class="dock-btn" id="btnToggleAI">🤖 AI Khớp Tay: Tắt</button>
-        <div class="ai-status-pill" id="aiStatusText">Bấm để bật AI điều khiển tay</div>
-        <button class="dock-btn" id="btnToggleSkeleton">🦴 Khung Khớp: Bật</button>
-    </div>
+    <!-- NÚT MỞ MENU THU GỌN TRÊN ĐIỆN THOẠI -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle">✨ Menu</button>
 
-    <!-- CỤM NÚT GỬI ẢNH, GỠ ẢNH & LỜI CHÚC BÊN PHẢI -->
-    <div class="action-dock">
-        <button class="dock-btn" id="openPhotoModal">🖼️ Gửi Ảnh Lên Cây</button>
-        <button class="dock-btn" id="openWishModal">🧧 Gửi Lời Chúc Xuân</button>
-        <button class="dock-btn" id="openGuestbook">🗂️ Quản Lý Ảnh &amp; Chúc (<span id="itemCount">0</span>)</button>
-        <button class="dock-btn" id="btnShare">🔗 Tạo Link Chia Sẻ</button>
-        <button class="dock-btn" id="btnMusic">🎵 Nhạc Xuân: Tắt</button>
-    </div>
-
-    <!-- KHUNG CHÚC MỪNG NĂM MỚI & 3 CHẾ ĐỘ -->
-    <div class="bottom-stage">
-        <div class="greeting-pill" id="greetingPill" title="Bấm để bắn pháo hoa chúc mừng năm mới">
-            🌸 CHÚC MỪNG NĂM MỚI 🌸
+    <!-- KHỐI CHỨA TOÀN BỘ NÚT ĐIỀU KHIỂN -->
+    <div class="controls-wrapper" id="controlsWrapper">
+        <div class="ai-dock">
+            <button class="dock-btn" id="btnToggleAI">🤖 AI Khớp Tay: Tắt</button>
+            <div class="ai-status-pill" id="aiStatusText">Bấm để bật AI điều khiển tay</div>
+            <button class="dock-btn" id="btnToggleSkeleton">🦴 Khung Khớp: Bật</button>
         </div>
+
+        <div class="action-dock">
+            <button class="dock-btn dock-collapse-btn" id="btnToggleActionDock">🔼 Thu gọn</button>
+            <div class="action-dock-items" id="actionDockItems">
+                <button class="dock-btn" id="openPhotoModal">🖼️ Gửi Ảnh Lên Cây</button>
+                <button class="dock-btn" id="openWishModal">🧧 Gửi Lời Chúc Xuân</button>
+                <button class="dock-btn" id="openGuestbook">🗂️ Quản Lý Ảnh &amp; Chúc (<span id="itemCount">0</span>)</button>
+                <button class="dock-btn" id="openMusicModal">🎶 Gửi Nhạc Lên</button>
+                <button class="dock-btn" id="btnShare">🔗 Tạo Link Chia Sẻ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- THANH 3 CHẾ ĐỘ & GÓC NHÌN TỪ DƯỚI LÊN -->
+    <div class="bottom-stage">
         <div class="gesture-bar">
             <span class="mode-chip" data-mode="explode">🖐 Xòe: Bung Hoa &amp; Pháo</span>
             <span class="divider">|</span>
             <span class="mode-chip" data-mode="focus">👌 Pinch: Xem ảnh</span>
             <span class="divider">|</span>
             <span class="mode-chip active" data-mode="tree">✊ Nắm: Thu cây</span>
+            <span class="divider">|</span>
+            <span class="mode-chip" id="btnLowAngle" title="Hạ góc máy xuống dưới gốc và ngước lên tán hoa">🔭 Nhìn từ dưới</span>
         </div>
     </div>
 
@@ -479,9 +616,44 @@
         </div>
     </div>
 
+    <!-- MODAL GỬI NHẠC & BẬT / TẮT NHẠC -->
+    <div class="modal-backdrop" id="modalMusic">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>🎶 Nhạc Xuân &amp; Gửi Nhạc Lên</h3>
+                <button class="close-btn" data-close="modalMusic">&times;</button>
+            </div>
+
+            <!-- THANH BẬT / TẮT & CHUYỂN BÀI -->
+            <div class="music-control-box">
+                <button type="button" class="music-toggle-btn off" id="btnModalToggleMusic">🔇 Nhạc: Đang Tắt (Bấm Bật)</button>
+                <button type="button" class="music-skip-btn" id="btnModalNextSong">⏭️ Đổi Bài</button>
+            </div>
+
+            <form id="musicForm">
+                <div class="form-group">
+                    <label>Chọn file nhạc từ thiết bị (.mp3, .m4a, .wav...):</label>
+                    <input type="file" id="musicInput" accept="audio/*" multiple required>
+                </div>
+                <div class="form-group">
+                    <label>Tên bài hát (tùy chọn):</label>
+                    <input type="text" id="musicTitle" placeholder="Bỏ trống sẽ tự lấy theo tên file..." maxlength="40">
+                </div>
+                <button type="submit" class="primary-btn">🎵 Tải Nhạc Lên &amp; Phát Ngay</button>
+            </form>
+
+            <div style="margin-top: 16px; border-top: 1px solid rgba(255, 195, 110, 0.22); padding-top: 12px;">
+                <p style="font-size: 13px; color: #ffd56b; font-weight: 700; margin-bottom: 8px;">
+                    🎼 Danh sách nhạc đã tải lên (bấm để chọn phát):
+                </p>
+                <div class="wish-list" id="musicPlaylist"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL XEM CHI TIẾT & GỠ ẢNH / LỜI CHÚC -->
     <div class="modal-backdrop" id="modalInspect">
-        <div class="modal-card">
+        <div class="modal-card" id="inspectCard">
             <div class="modal-header">
                 <h3 id="inspectTitle">🧧 Thiệp Chúc Tết</h3>
                 <button class="close-btn" data-close="modalInspect">&times;</button>
@@ -491,7 +663,7 @@
                 <button id="btnPrevItem">⬅️ Trước</button>
                 <button id="btnNextItem">Tiếp theo ➡️</button>
             </div>
-            <div class="swipe-hint">👋 Vẩy tay sang Phải (Tiếp theo) • Vẩy tay sang Trái (Trước)</div>
+            <div class="swipe-hint">👋 Vẩy tay hoặc vuốt màn hình Phải (Tiếp) / Trái (Trước)</div>
         </div>
     </div>
 
@@ -545,6 +717,9 @@
         envLight.lookAt(0, 0, 0);
         envScene.add(envLight);
         scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+        envScene.remove(envLight);
+        envLight.geometry.dispose();
+        envLight.material.dispose();
         pmrem.dispose();
 
         scene.add(new THREE.AmbientLight(0xffd6e6, 0.75));
@@ -558,17 +733,49 @@
             composer.addPass(new THREE.RenderPass(scene, camera));
             composer.addPass(new THREE.UnrealBloomPass(
                 new THREE.Vector2(window.innerWidth, window.innerHeight),
-                0.58, 0.45, 0.74
+                0.48, 0.45, 0.82
             ));
         }
 
+        // Cấu hình OrbitControls cho phép xoay tự do cả từ trên cao lẫn ngước từ dưới gốc lên
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.target.set(-0.2, 3.6, 0);
         controls.enableDamping = true;
         controls.dampingFactor = 0.06;
-        controls.maxPolarAngle = Math.PI / 2 - 0.03;
-        controls.minDistance = 4.5;
-        controls.maxDistance = 22;
+        controls.screenSpacePanning = true;
+        controls.minPolarAngle = 0.05;
+        controls.maxPolarAngle = Math.PI - 0.04;
+        controls.minDistance = 2.8;
+        controls.maxDistance = 24;
+
+        // Chuyển mượt giữa góc nhìn chính diện và góc nhìn từ dưới gốc lên
+        let cameraTransition = null;
+        let isLowAngleView = false;
+        const btnLowAngle = document.getElementById('btnLowAngle');
+
+        function moveCameraSmooth(targetPos, targetLookAt) {
+            cameraTransition = {
+                pos: new THREE.Vector3(...targetPos),
+                lookAt: new THREE.Vector3(...targetLookAt)
+            };
+        }
+
+        controls.addEventListener('start', () => {
+            cameraTransition = null;
+        });
+
+        btnLowAngle.addEventListener('click', () => {
+            isLowAngleView = !isLowAngleView;
+            btnLowAngle.classList.toggle('active', isLowAngleView);
+            if (isLowAngleView) {
+                btnLowAngle.textContent = '👁️ Góc nhìn chính';
+                moveCameraSmooth([0.3, -2.8, 5.8], [-0.1, 4.3, 0]);
+                showToast('🔭 Đang ngắm từ dưới gốc lên tán hoa anh đào!');
+            } else {
+                btnLowAngle.textContent = '🔭 Nhìn từ dưới';
+                moveCameraSmooth([-0.2, 3.6, 12.6], [-0.2, 3.6, 0]);
+            }
+        });
 
         // 2. Tiện ích Modal, Xem chi tiết & Gỡ ảnh
         let currentInspectIndex = 0;
@@ -598,13 +805,7 @@
             }[m]));
         }
 
-        function isSafeImageUrl(url) {
-            if (typeof url !== 'string') return false;
-            return /^(data:image\/|https?:\/\/)/i.test(url.trim());
-        }
-
-        // Gỡ một ảnh hoặc lời chúc khỏi cây 3D & lưu lại trạng thái
-        function deleteItemFromTree(item, options = {}) {
+        function deleteItemFromTree(item) {
             tree.removeItem(item);
             const sIdx = savedItems.findIndex(s =>
                 (item._uid && s._uid === item._uid) ||
@@ -614,12 +815,10 @@
             );
             if (sIdx !== -1) {
                 savedItems.splice(sIdx, 1);
-                if (!options.silent) saveToStorage();
+                saveToStorage();
             }
-            if (!options.silent) {
-                updateCounterAndGuestbook();
-                showToast('🗑️ Đã gỡ khỏi cây!');
-            }
+            updateCounterAndGuestbook();
+            showToast('🗑️ Đã gỡ khỏi cây!');
         }
 
         function inspectItem(item) {
@@ -636,9 +835,8 @@
 
             if (item.type === 'photo') {
                 titleEl.textContent = `🖼️ Kỷ Niệm Đầu Xuân (${currentInspectIndex + 1}/${items.length})`;
-                const safeSrc = isSafeImageUrl(item.imageUrl) ? escapeHtml(item.imageUrl) : '';
                 bodyEl.innerHTML = `
-                    <img src="${safeSrc}" class="inspect-img" alt="Ảnh kỷ niệm">
+                    <img src="${escapeHtml(item.imageUrl)}" class="inspect-img" alt="Ảnh kỷ niệm">
                     <p style="color:#ffd56b; font-weight:700;">Từ: ${escapeHtml(item.sender || 'Ẩn danh')}</p>
                     <div class="wish-quote">${escapeHtml(item.caption || 'Chúc Mừng Năm Mới 2027!')}</div>
                     <button class="danger-btn" id="btnDeleteCurrent">🗑️ Gỡ ảnh này khỏi cây</button>
@@ -694,16 +892,18 @@
         document.getElementById('btnPrevItem').addEventListener('click', showPrevInspectItem);
         document.getElementById('btnNextItem').addEventListener('click', showNextInspectItem);
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
-                return;
+        let touchStartX = 0;
+        const inspectCard = document.getElementById('inspectCard');
+        inspectCard.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].clientX;
+        }, { passive: true });
+        inspectCard.addEventListener('touchend', (e) => {
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(dx) > 45) {
+                if (dx < 0) showNextInspectItem();
+                else showPrevInspectItem();
             }
-            if (document.querySelector('#modalInspect.open')) {
-                if (e.key === 'ArrowLeft') showPrevInspectItem();
-                else if (e.key === 'ArrowRight') showNextInspectItem();
-            }
-        });
+        }, { passive: true });
 
         // 3. Khởi tạo Nền & Cây Hoa Anh Đào
         const background = createBackground(scene);
@@ -711,20 +911,17 @@
             onInspect: inspectItem
         });
 
-        const chips = document.querySelectorAll('.mode-chip');
+        const modeChips = document.querySelectorAll('.mode-chip[data-mode]');
         function applyTreeMode(mode) {
-            chips.forEach(c => c.classList.toggle('active', c.getAttribute('data-mode') === mode));
-            if (mode === 'focus' && tree.getItems().length === 0) {
-                showToast('🌸 Chưa có ảnh hoặc lời chúc nào trên cây để xem!');
-            }
+            modeChips.forEach(c => c.classList.toggle('active', c.getAttribute('data-mode') === mode));
             tree.setMode(mode);
         }
 
-        chips.forEach(chip => {
+        modeChips.forEach(chip => {
             chip.addEventListener('click', () => applyTreeMode(chip.getAttribute('data-mode')));
         });
 
-        // 4. Kết nối AI Khớp Tay (Cử chỉ cây + Vẩy tay Phải/Trái chuyển ảnh)
+        // 4. Kết nối AI Khớp Tay
         const handAI = createHandArtAI({
             fxCanvas: document.getElementById('aiFxCanvas'),
             onGestureMode: (mode) => applyTreeMode(mode),
@@ -738,8 +935,11 @@
         });
 
         const btnToggleAI = document.getElementById('btnToggleAI');
+        let isStartingAI = false;
         btnToggleAI.addEventListener('click', async () => {
+            if (isStartingAI) return;
             if (!handAI.isRunning()) {
+                isStartingAI = true;
                 btnToggleAI.disabled = true;
                 btnToggleAI.textContent = '⏳ Đang mở Camera AI...';
                 try {
@@ -750,8 +950,10 @@
                         showToast('👋 Khi xem ảnh: Vẩy tay sang Phải (Tiếp) / Trái (Trước)!');
                     } else {
                         btnToggleAI.textContent = '🤖 AI Khớp Tay: Tắt';
+                        btnToggleAI.classList.remove('ai-active');
                     }
                 } finally {
+                    isStartingAI = false;
                     btnToggleAI.disabled = false;
                 }
             } else {
@@ -767,16 +969,9 @@
             btnToggleSkeleton.textContent = visible ? '🦴 Khung Khớp: Bật' : '🦴 Khung Khớp: Tắt';
         });
 
-        // 5. Bắn pháo hoa khi bấm CHÚC MỪNG NĂM MỚI
-        document.getElementById('greetingPill').addEventListener('click', () => {
-            for (let i = 0; i < 5; i++) setTimeout(() => background.spawnShootingStar(), i * 220);
-            showToast('🎆 Chúc Mừng Năm Mới 2027 - Vạn Sự Như Ý!');
-        });
-
-        // 6. Quản lý gửi ảnh, gỡ ảnh & lời chúc
+        // 5. Quản lý gửi ảnh, gỡ ảnh & lời chúc
         const STORAGE_KEY = 'ny_sakura_2027_items';
         let savedItems = [];
-        let isSharedView = false;
 
         function createDefaultSamplePhoto() {
             const c = document.createElement('canvas');
@@ -838,7 +1033,6 @@
         }
 
         function saveToStorage() {
-            if (isSharedView) return;
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(savedItems));
             } catch (e) {
@@ -852,18 +1046,7 @@
                 try {
                     const decoded = JSON.parse(decodeURIComponent(atob(hash.slice(3))));
                     if (Array.isArray(decoded)) {
-                        isSharedView = true;
-                        decoded.forEach((item, idx) => {
-                            const normalized = {
-                                _uid: 'sh_' + idx,
-                                type: 'wish',
-                                sender: item.sender,
-                                recipient: item.recipient,
-                                color: item.color,
-                                message: item.message
-                            };
-                            tree.addWishItem(normalized);
-                        });
+                        decoded.forEach(item => tree.addWishItem(item));
                         updateCounterAndGuestbook();
                         return;
                     }
@@ -875,10 +1058,7 @@
                 try {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed)) {
-                        savedItems = parsed.map((it, idx) => ({
-                            ...it,
-                            _uid: it._uid || ('ls_' + idx + '_' + Math.random().toString(36).slice(2, 6))
-                        }));
+                        savedItems = parsed;
                         savedItems.forEach(it => it.type === 'photo' ? tree.addPhotoItem(it) : tree.addWishItem(it));
                         updateCounterAndGuestbook();
                         return;
@@ -900,10 +1080,10 @@
         function compressImageFile(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onerror = () => reject(new Error('FILE_READ_ERROR'));
+                reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
                 reader.onload = (ev) => {
                     const img = new Image();
-                    img.onerror = () => reject(new Error('IMAGE_DECODE_ERROR'));
+                    img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ'));
                     img.onload = () => {
                         const maxDim = 640;
                         let w = img.width, h = img.height;
@@ -935,8 +1115,6 @@
             const caption = document.getElementById('photoCaption').value.trim() || 'Kỷ niệm Xuân 2027';
 
             let addedCount = 0;
-            let failedCount = 0;
-
             try {
                 for (const file of files) {
                     try {
@@ -953,7 +1131,7 @@
                         background.spawnShootingStar();
                         addedCount++;
                     } catch (err) {
-                        failedCount++;
+                        console.warn('Bỏ qua ảnh lỗi:', file.name, err);
                     }
                 }
                 if (addedCount > 0) {
@@ -961,13 +1139,9 @@
                     updateCounterAndGuestbook();
                     e.target.reset();
                     closeModal('modalPhoto');
-                    showToast(
-                        failedCount > 0
-                            ? `🌸 Đã treo ${addedCount} ảnh (${failedCount} ảnh lỗi không đọc được).`
-                            : `🌸 Đã treo ${addedCount} ảnh kỷ niệm lên cây đào!`
-                    );
+                    showToast(`🌸 Đã treo ${addedCount} ảnh kỷ niệm lên cây đào!`);
                 } else {
-                    showToast('⚠️ Không thể đọc ảnh đã chọn, vui lòng thử file khác.');
+                    showToast('⚠️ Không thể đọc định dạng ảnh đã chọn!');
                 }
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
@@ -1001,16 +1175,13 @@
             openModal('modalGuestbook');
         });
 
-        // Gỡ toàn bộ ảnh trên cây
         document.getElementById('btnRemoveAllPhotos').addEventListener('click', () => {
             const photos = tree.getItems().filter(i => i.type === 'photo');
             if (!photos.length) {
                 showToast('Không có ảnh nào trên cây để gỡ!');
                 return;
             }
-            photos.forEach(p => deleteItemFromTree(p, { silent: true }));
-            saveToStorage();
-            updateCounterAndGuestbook();
+            photos.forEach(p => deleteItemFromTree(p));
             showToast('🗑️ Đã gỡ toàn bộ ảnh khỏi cây!');
         });
 
@@ -1018,10 +1189,6 @@
             const wishesOnly = tree.getItems()
                 .filter(i => i.type === 'wish')
                 .map(({ sender, recipient, color, message }) => ({ sender, recipient, color, message }));
-            if (wishesOnly.length === 0) {
-                showToast('⚠️ Chưa có lời chúc nào để chia sẻ (ảnh chỉ lưu trên thiết bị của bạn).');
-                return;
-            }
             const encoded = btoa(encodeURIComponent(JSON.stringify(wishesOnly)));
             const shareUrl = `${window.location.origin}${window.location.pathname}#w=${encoded}`;
             if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1034,80 +1201,323 @@
             prompt('Sao chép đường link này để gửi bạn bè:', shareUrl);
         });
 
-        // 7. Hộp nhạc "Happy New Year"
-        let audioCtx = null, musicPlaying = false, musicTimer = null;
-        let musicGain = null, activeOscillators = [];
-        const newYearNotes = [
-            [440.00, 0.28], [493.88, 0.28], [554.37, 0.55], [493.88, 0.28], [440.00, 0.55],
-            [369.99, 0.28], [440.00, 0.28], [493.88, 0.85],
-            [493.88, 0.28], [554.37, 0.28], [587.33, 0.55], [554.37, 0.28], [493.88, 0.55],
-            [440.00, 0.28], [493.88, 0.28], [554.37, 0.85],
-            [659.25, 0.45], [587.33, 0.28], [554.37, 0.28], [493.88, 0.55],
-            [440.00, 0.28], [493.88, 0.28], [554.37, 0.55], [440.00, 0.85]
-        ];
+        // =========================================================
+        // 6. HỆ THỐNG NHẠC XUÂN: CHỈ DÙNG NHẠC NGƯỜI DÙNG TẢI LÊN
+        // =========================================================
+        const playlist = [];
+        let currentSongIdx = 0;
+        let musicPlaying = false;
 
-        function stopMusic() {
-            clearTimeout(musicTimer);
-            musicTimer = null;
-            activeOscillators.forEach((osc) => {
-                try { osc.stop(); } catch (e) {}
-                try { osc.disconnect(); } catch (e) {}
+        const fileAudio = new Audio();
+        fileAudio.loop = true;
+        fileAudio.volume = 0.75;
+
+        const btnModalToggleMusic = document.getElementById('btnModalToggleMusic');
+        const btnModalNextSong = document.getElementById('btnModalNextSong');
+
+        const MUSIC_DB_NAME = 'ny_sakura_music_db';
+        function openMusicDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject('No IndexedDB');
+                const req = indexedDB.open(MUSIC_DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('songs')) {
+                        db.createObjectStore('songs', { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
             });
-            activeOscillators = [];
-            if (musicGain) {
-                try { musicGain.disconnect(); } catch (e) {}
-                musicGain = null;
+        }
+
+        async function saveUploadedSongToDB(songObj, blob) {
+            let db;
+            try {
+                db = await openMusicDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction('songs', 'readwrite');
+                    tx.objectStore('songs').put({ id: songObj.id, name: songObj.name, blob });
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error);
+                });
+            } catch (e) {
+                console.warn('Không thể lưu nhạc vào IndexedDB:', e);
+            } finally {
+                if (db) db.close();
             }
         }
 
-        async function playMusicLoop() {
-            if (!musicPlaying) return;
-            stopMusic();
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') {
-                await audioCtx.resume();
+        async function deleteUploadedSongFromDB(id) {
+            let db;
+            try {
+                db = await openMusicDB();
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction('songs', 'readwrite');
+                    tx.objectStore('songs').delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                    tx.onabort = () => reject(tx.error);
+                });
+            } catch (e) {
+                console.warn('Không thể xóa nhạc khỏi IndexedDB:', e);
+            } finally {
+                if (db) db.close();
             }
-            if (!musicPlaying) return;
-
-            musicGain = audioCtx.createGain();
-            musicGain.connect(audioCtx.destination);
-
-            let offset = audioCtx.currentTime + 0.05;
-            newYearNotes.forEach(([freq, dur]) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(freq, offset);
-                gain.gain.setValueAtTime(0.001, offset);
-                gain.gain.exponentialRampToValueAtTime(0.075, offset + 0.03);
-                gain.gain.exponentialRampToValueAtTime(0.0001, offset + dur * 0.95);
-                osc.connect(gain);
-                gain.connect(musicGain);
-                osc.start(offset);
-                osc.stop(offset + dur);
-                activeOscillators.push(osc);
-                offset += dur;
-            });
-            const totalMs = newYearNotes.reduce((s, n) => s + n[1], 0) * 1000 + 450;
-            musicTimer = setTimeout(playMusicLoop, totalMs);
         }
 
-        const btnMusic = document.getElementById('btnMusic');
-        btnMusic.addEventListener('click', () => {
+        async function loadSavedSongsFromDB() {
+            let db;
+            try {
+                db = await openMusicDB();
+                const tx = db.transaction('songs', 'readonly');
+                const req = tx.objectStore('songs').getAll();
+                req.onsuccess = () => {
+                    const rows = req.result || [];
+                    rows.forEach(row => {
+                        if (row.blob) {
+                            playlist.push({
+                                id: row.id,
+                                name: row.name,
+                                url: URL.createObjectURL(row.blob)
+                            });
+                        }
+                    });
+                    if (rows.length > 0) {
+                        currentSongIdx = playlist.length - 1;
+                    }
+                    updateMusicUI();
+                };
+                tx.oncomplete = () => db.close();
+                tx.onerror = () => db.close();
+            } catch (e) {
+                if (db) db.close();
+            }
+        }
+
+        function stopAllPlayback() {
+            fileAudio.pause();
+        }
+
+        function startCurrentSongPlayback() {
+            stopAllPlayback();
+            if (!musicPlaying || !playlist.length) return;
+
+            const song = playlist[currentSongIdx];
+            if (!song) return;
+
+            fileAudio.src = song.url;
+            fileAudio.play().catch(() => {});
+        }
+
+        function updateMusicUI() {
+            if (musicPlaying && playlist.length > 0) {
+                btnModalToggleMusic.textContent = '🔊 Nhạc: Đang Bật (Bấm Tắt)';
+                btnModalToggleMusic.classList.remove('off');
+            } else {
+                btnModalToggleMusic.textContent = '🔇 Nhạc: Đang Tắt (Bấm Bật)';
+                btnModalToggleMusic.classList.add('off');
+            }
+
+            const listEl = document.getElementById('musicPlaylist');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            if (!playlist.length) {
+                listEl.innerHTML = '<p style="text-align:center; color:#d8b4c4; padding:14px; font-size:13px;">Chưa có bài nhạc nào. Hãy chọn file nhạc từ thiết bị để tải lên!</p>';
+                return;
+            }
+
+            playlist.forEach((song, idx) => {
+                const row = document.createElement('div');
+                row.className = 'wish-item-card' + (idx === currentSongIdx ? ' active-song' : '');
+
+                const labelDiv = document.createElement('div');
+                labelDiv.style.flex = '1';
+                const playingMark = (idx === currentSongIdx && musicPlaying) ? '▶️ ' : '';
+                labelDiv.innerHTML = `<strong>${playingMark}${escapeHtml(song.name)}</strong><br><span style="font-size:11.5px; color:#f2c4d6;">🎧 Nhạc đã tải lên</span>`;
+
+                labelDiv.addEventListener('click', () => {
+                    currentSongIdx = idx;
+                    musicPlaying = true;
+                    startCurrentSongPlayback();
+                    updateMusicUI();
+                    showToast(`🎶 Đang phát: ${song.name}`);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.className = 'item-del-btn';
+                delBtn.textContent = '🗑️ Gỡ';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    URL.revokeObjectURL(song.url);
+                    deleteUploadedSongFromDB(song.id);
+                    const wasCurrent = (idx === currentSongIdx);
+                    playlist.splice(idx, 1);
+                    if (!playlist.length) {
+                        currentSongIdx = 0;
+                        musicPlaying = false;
+                        stopAllPlayback();
+                        fileAudio.removeAttribute('src');
+                        fileAudio.load();
+                    } else {
+                        if (idx < currentSongIdx) {
+                            currentSongIdx--;
+                        } else if (currentSongIdx >= playlist.length) {
+                            currentSongIdx = 0;
+                        }
+                        if (wasCurrent && musicPlaying) startCurrentSongPlayback();
+                    }
+                    updateMusicUI();
+                    showToast('🗑️ Đã gỡ bài hát!');
+                });
+
+                row.appendChild(labelDiv);
+                row.appendChild(delBtn);
+                listEl.appendChild(row);
+            });
+        }
+
+        document.getElementById('openMusicModal').addEventListener('click', () => {
+            updateMusicUI();
+            openModal('modalMusic');
+        });
+
+        btnModalToggleMusic.addEventListener('click', () => {
+            if (!playlist.length) {
+                showToast('⚠️ Bạn chưa tải bài nhạc nào lên!');
+                return;
+            }
             musicPlaying = !musicPlaying;
-            btnMusic.textContent = musicPlaying ? '🎵 Nhạc Xuân: Bật' : '🎵 Nhạc Xuân: Tắt';
-            if (musicPlaying) playMusicLoop();
-            else stopMusic();
+            if (musicPlaying) {
+                startCurrentSongPlayback();
+                showToast(`🔊 Đã bật nhạc: ${playlist[currentSongIdx].name}`);
+            } else {
+                stopAllPlayback();
+                showToast('🔇 Đã tắt nhạc');
+            }
+            updateMusicUI();
+        });
+
+        btnModalNextSong.addEventListener('click', () => {
+            if (!playlist.length) {
+                showToast('⚠️ Chưa có bài nhạc nào để chuyển!');
+                return;
+            }
+            if (playlist.length === 1) {
+                showToast('Chỉ có 1 bài hát trong danh sách!');
+                return;
+            }
+            currentSongIdx = (currentSongIdx + 1) % playlist.length;
+            musicPlaying = true;
+            startCurrentSongPlayback();
+            updateMusicUI();
+            showToast(`🎶 Đang phát: ${playlist[currentSongIdx].name}`);
+        });
+
+        document.getElementById('musicForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const files = document.getElementById('musicInput').files;
+            if (!files.length) return;
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            const customTitle = document.getElementById('musicTitle').value.trim();
+
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const cleanFileName = file.name.replace(/\.[^/.]+$/, '');
+                    const songName = (files.length === 1 && customTitle)
+                        ? customTitle
+                        : (customTitle ? `${customTitle} (${i + 1})` : cleanFileName);
+
+                    const newSong = {
+                        id: 'up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        name: songName,
+                        url: URL.createObjectURL(file)
+                    };
+
+                    playlist.push(newSong);
+                    await saveUploadedSongToDB(newSong, file);
+                }
+
+                currentSongIdx = playlist.length - 1;
+                musicPlaying = true;
+                startCurrentSongPlayback();
+                updateMusicUI();
+
+                e.target.reset();
+                showToast(`🎶 Đã tải lên và đang phát: ${playlist[currentSongIdx].name}`);
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
+        window.addEventListener('beforeunload', () => {
+            playlist.forEach(s => URL.revokeObjectURL(s.url));
+        });
+
+        updateMusicUI();
+        loadSavedSongsFromDB();
+
+        // 7. Thu gọn / Mở rộng cụm nút chức năng bên phải (trên PC) & Menu (trên điện thoại)
+        const btnToggleActionDock = document.getElementById('btnToggleActionDock');
+        const actionDockItems = document.getElementById('actionDockItems');
+
+        btnToggleActionDock.addEventListener('click', () => {
+            const isCollapsed = actionDockItems.classList.toggle('collapsed');
+            btnToggleActionDock.textContent = isCollapsed ? '✨ Chức năng' : '🔼 Thu gọn';
+        });
+
+        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
+        const controlsWrapper = document.getElementById('controlsWrapper');
+
+        mobileMenuToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = controlsWrapper.classList.toggle('open');
+            mobileMenuToggle.textContent = isOpen ? '✕ Đóng' : '✨ Menu';
+        });
+
+        controlsWrapper.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (window.innerWidth <= 768) {
+                    controlsWrapper.classList.remove('open');
+                    mobileMenuToggle.textContent = '✨ Menu';
+                }
+            });
+        });
+
+        renderer.domElement.addEventListener('pointerdown', () => {
+            if (controlsWrapper.classList.contains('open')) {
+                controlsWrapper.classList.remove('open');
+                mobileMenuToggle.textContent = '✨ Menu';
+            }
         });
 
         // 8. Vòng lặp Render 3D
         const clock = new THREE.Clock();
         function animate() {
             requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
-            const elapsed = clock.elapsedTime;
-            background.update(elapsed, dt);
-            tree.update(elapsed, dt);
+            const elapsed = clock.getElapsedTime();
+            background.update(elapsed);
+            tree.update(elapsed);
+
+            if (cameraTransition) {
+                camera.position.lerp(cameraTransition.pos, 0.07);
+                controls.target.lerp(cameraTransition.lookAt, 0.07);
+                if (
+                    camera.position.distanceTo(cameraTransition.pos) < 0.03 &&
+                    controls.target.distanceTo(cameraTransition.lookAt) < 0.03
+                ) {
+                    camera.position.copy(cameraTransition.pos);
+                    controls.target.copy(cameraTransition.lookAt);
+                    cameraTransition = null;
+                }
+            }
+
             controls.update();
 
             if (composer) composer.render();
@@ -1116,16 +1526,10 @@
         animate();
 
         window.addEventListener('resize', () => {
-            const pr = Math.min(window.devicePixelRatio || 1, 2);
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
-            renderer.setPixelRatio(pr);
             renderer.setSize(window.innerWidth, window.innerHeight);
-            if (composer) {
-                composer.setSize(window.innerWidth, window.innerHeight);
-                if (composer.setPixelRatio) composer.setPixelRatio(pr);
-            }
-            tree.onResize();
+            if (composer) composer.setSize(window.innerWidth, window.innerHeight);
         });
     </script>
 </body>
