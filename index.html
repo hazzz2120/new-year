@@ -970,27 +970,21 @@
         });
 
         // 5. Quản lý gửi ảnh, gỡ ảnh & lời chúc
-        const STORAGE_KEY = 'ny_sakura_2027_items';
+        const STORAGE_KEY = 'ny_sakura_2027_items_v2';
         let savedItems = [];
 
-        function createDefaultSamplePhoto() {
-            const c = document.createElement('canvas');
-            c.width = 400; c.height = 400;
-            const ctx = c.getContext('2d');
-            const g = ctx.createLinearGradient(0, 0, 400, 400);
-            g.addColorStop(0, '#881337');
-            g.addColorStop(1, '#240918');
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 0, 400, 400);
-            ctx.fillStyle = '#ffd56b';
-            ctx.font = 'bold 32px Georgia, serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('Happy New Year', 200, 175);
-            ctx.font = '19px sans-serif';
-            ctx.fillStyle = '#ffe4f0';
-            ctx.fillText('Bấm "Gửi Ảnh" để treo kỷ niệm lên cây!', 200, 222);
-            return c.toDataURL('image/jpeg', 0.85);
+        function projectAssetUrl(filename) {
+            return './' + encodeURIComponent(filename);
         }
+
+        const PROJECT_PHOTOS = [
+            { _uid: 'def_photo_1', type: 'photo', imageUrl: projectAssetUrl('1.jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #1' },
+            { _uid: 'def_photo_2', type: 'photo', imageUrl: projectAssetUrl('tải xuống.jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #2' },
+            { _uid: 'def_photo_3', type: 'photo', imageUrl: projectAssetUrl('tải xuống (1).jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #3' },
+            { _uid: 'def_photo_4', type: 'photo', imageUrl: projectAssetUrl('tải xuống (2).jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #4' },
+            { _uid: 'def_photo_5', type: 'photo', imageUrl: projectAssetUrl('tải xuống 4.jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #5' },
+            { _uid: 'def_photo_6', type: 'photo', imageUrl: projectAssetUrl('tải xuống (5.jpg'), sender: 'Xuân 2027', caption: 'Kỷ niệm Xuân 2027 #6' }
+        ];
 
         function updateCounterAndGuestbook() {
             const items = tree.getItems();
@@ -1067,7 +1061,7 @@
             }
 
             savedItems = [
-                { _uid: 'def_1', type: 'photo', imageUrl: createDefaultSamplePhoto(), sender: 'Xuân 2027', caption: 'Chúc mừng năm mới an khang thịnh vượng!' },
+                ...PROJECT_PHOTOS.map(p => ({ ...p })),
                 { _uid: 'def_2', type: 'wish', sender: 'Thần Tài', recipient: 'Tất cả mọi người', color: '#ffcf40', message: 'Chúc bạn năm mới 2027 sức khỏe dồi dào, học tập & công việc thăng hoa, vạn sự như ý!' },
                 { _uid: 'def_3', type: 'wish', sender: 'Mùa Xuân', recipient: 'Bạn', color: '#ff2e4c', message: 'Chúc mọi dự định của bạn trong năm mới đều nở hoa rực rỡ như sắc đào!' }
             ];
@@ -1202,9 +1196,14 @@
         });
 
         // =========================================================
-        // 6. HỆ THỐNG NHẠC XUÂN: CHỈ DÙNG NHẠC NGƯỜI DÙNG TẢI LÊN
+        // 6. HỆ THỐNG NHẠC XUÂN: NHẠC TRONG DỰ ÁN + NHẠC TẢI LÊN
         // =========================================================
-        const playlist = [];
+        const playlist = [
+            { id: 'proj_song_1', name: 'Xuân Đang Tới - Phùng Khánh Linh, Wren Evans', url: projectAssetUrl('Xuân đang tới anh ngỡ ngàng bồi hồi lên chuyến xe .... _Phùng Khánh Linh, Wren Evans #nhuhoamuaxuan [hQFGWPcFA8Q].mp3'), isDefault: true },
+            { id: 'proj_song_2', name: 'Để Dành Khi Thức Giấc - SIVAN', url: projectAssetUrl('Để Dành Khi Thức Giấc - SIVAN (Lyrics Audio) [S6x-p6Vfyew].mp3'), isDefault: true },
+            { id: 'proj_song_3', name: 'Để Dành Cho Em - Dangrangto', url: projectAssetUrl('Dangrangto - _để dành cho em_ (Visualizer) [QxXYWMIQAcQ].mp3'), isDefault: true },
+            { id: 'proj_song_4', name: 'Wrong Times (Interlude) - Dangrangto', url: projectAssetUrl('Dangrangto - wrong times (interlude) [lyric visualizer] [XLRr2kKPeL8].mp3'), isDefault: true }
+        ];
         let currentSongIdx = 0;
         let musicPlaying = false;
 
@@ -1336,7 +1335,8 @@
                 const labelDiv = document.createElement('div');
                 labelDiv.style.flex = '1';
                 const playingMark = (idx === currentSongIdx && musicPlaying) ? '▶️ ' : '';
-                labelDiv.innerHTML = `<strong>${playingMark}${escapeHtml(song.name)}</strong><br><span style="font-size:11.5px; color:#f2c4d6;">🎧 Nhạc đã tải lên</span>`;
+                const sourceLabel = song.isDefault ? '🎵 Nhạc có sẵn trong dự án' : '🎧 Nhạc đã tải lên';
+                labelDiv.innerHTML = `<strong>${playingMark}${escapeHtml(song.name)}</strong><br><span style="font-size:11.5px; color:#f2c4d6;">${sourceLabel}</span>`;
 
                 labelDiv.addEventListener('click', () => {
                     currentSongIdx = idx;
@@ -1351,8 +1351,12 @@
                 delBtn.textContent = '🗑️ Gỡ';
                 delBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    URL.revokeObjectURL(song.url);
-                    deleteUploadedSongFromDB(song.id);
+                    if (!song.isDefault) {
+                        if (song.url && song.url.startsWith('blob:')) {
+                            URL.revokeObjectURL(song.url);
+                        }
+                        deleteUploadedSongFromDB(song.id);
+                    }
                     const wasCurrent = (idx === currentSongIdx);
                     playlist.splice(idx, 1);
                     if (!playlist.length) {
@@ -1457,7 +1461,11 @@
         });
 
         window.addEventListener('beforeunload', () => {
-            playlist.forEach(s => URL.revokeObjectURL(s.url));
+            playlist.forEach(s => {
+                if (s.url && s.url.startsWith('blob:')) {
+                    URL.revokeObjectURL(s.url);
+                }
+            });
         });
 
         updateMusicUI();
